@@ -53,8 +53,9 @@ npm run lint
 * **Operator Input:** Textarea accepts newline-separated plain text, allowing direct copy-paste from Google Sheets columns.
 * **QR-GAAP Import:** The operator can import `qr-gaap-student-names.json` from the QR-GAAP project to replace the current names without retyping them.
 * **Live Validation:** Automatically trims whitespace, ignores blank lines, and displays a live count of valid participants.
-* **Suspense Slider:** Operator can configure the total jitter animation length (3–10 seconds, default: 5s).
-* **Start Gate:** Transitioning to the raffle screen requires a minimum of 2 valid names.
+* **Suspense Slider:** Operator can configure the total jitter animation length (3–60 seconds, default: 5s), with 5/10/20/30/60s presets.
+* **Start Gate:** Transitioning to the raffle screen requires a minimum of 2 valid names, or an open QR sign-up session.
+* **QR Self Sign-up:** Instead of typing names, the operator can open a sign-up session. See [QR self sign-up](#-qr-self-sign-up).
 
 ### 2. Raffle Grid
 * **Breakpoint Grid:** Automatically adapts card sizes and column counts dynamically using fixed thresholds (≤10→3, ≤20→4, ≤35→5, ≤56→6, ≤80→7, ≤110→8, >110→9 columns) to ensure cards remain legible.
@@ -75,13 +76,35 @@ The importer accepts the QR-GAAP export shape `{ "source": "qr-gaap", "exportedA
 
 ---
 
+## 📱 QR self sign-up
+
+Participants scan a QR code, type their name, pick a Netflix-style profile picture, and appear in the raffle (Default Selector or Roulette) within about two seconds. The host can start drawing at any time; people who sign up later join between draws, never mid-draw.
+
+### One-time setup
+1. Create a free project at [supabase.com](https://supabase.com).
+2. In the project's **SQL Editor**, run the whole of [supabase/schema.sql](supabase/schema.sql). It is safe to re-run.
+3. Copy `.env.example` to `.env.local` and fill in both values from the project's API settings: the Project URL, and the public client key (labelled `anon` or "publishable" depending on the dashboard version, never the `service_role` or secret key). Restart `npm run dev`.
+4. Deploy the site so phones can reach it, for example on [Vercel](https://vercel.com): import the GitHub repo, add the same two `VITE_SUPABASE_*` environment variables, and deploy. A QR code that points to `localhost` cannot be opened by phones; the raffle screen warns about this.
+
+The `anon` key is meant to be public. The tables have row level security on and no policies, so the key can only call the functions in `schema.sql`: phones can join or edit their own entry, and listing or removing entries needs the host's secret token.
+
+### On the day
+1. Open the deployed site, choose **QR sign-up** under Participants, and press **Open sign-up**.
+2. Pick the raffle type and duration, then **Start Raffle**. The raffle screen shows the QR code and the cards fill in as people join.
+3. To remove a prank name, go **Back to Setup** and press **Remove** next to it. Winners are marked **Won** and never re-enter the draw.
+4. When the event is over, press **End sign-up**. The QR code stops accepting names.
+
+Limits: one entry per phone (signing up again edits it), names up to 40 characters, avatars only from the bundled Netflix list, and at most 500 people per session.
+
+---
+
 ## 🛠️ Architecture & Technical Decisions
 
 ### State Flow
 Unidirectional data flow. View state (`'setup' | 'raffle'`) and `SessionConfig` are held in [App.tsx](file:///c:/Users/User/Desktop/lock_in/JPCS/whos-winning-netflix-raffle/src/App.tsx). Once transitioned, all raffle state mutations (active pool, undo stack, phases) are managed inside the [useRaffle.ts](file:///c:/Users/User/Desktop/lock_in/JPCS/whos-winning-netflix-raffle/src/hooks/useRaffle.ts) custom hook. Components are purely presentational and re-render based on hook outputs.
 
-### No Persistence Design
-To ensure privacy and high reset-safety, the application does not persist state across page reloads (no `localStorage`, `cookies`, or backend). Refreshing the page starting a new session always begins fresh.
+### Persistence
+Manual mode keeps nothing across page reloads: refreshing starts fresh. QR sign-up is the exception. Sign-ups are stored in Supabase, the host browser keeps its session code, host token and drawn winners in `localStorage` until **End sign-up**, so a refresh, closed tab or crash mid-event does not orphan everyone who already scanned, and each phone keeps a random device id in `localStorage` so it holds one entry.
 
 ### Performance & Web Audio API
 - **Animation Loop:** Cursor positions and timings are driven via `requestAnimationFrame` using a React `ref` to prevent excessive React render thrashing.
@@ -140,11 +163,8 @@ The following backlog details planned enhancements for future JPCS event iterati
 * **Confetti & Winner Sound Effect:** Trigger a celebratory crowd cheer or confetti pop sound effect when the winner overlay is revealed.
 * **HUD Audio Toggle:** Implement a small speaker toggle icon in the Operator Controls HUD to easily mute/unmute SFX at the venue.
 
-### 🔌 Self-Registration Upgrade (Tier 2 Integration Seam)
-To upgrade from manual operator input to user self-registration, the project structure defines an isolated seam inside [parseNames.ts](file:///c:/Users/User/Desktop/lock_in/JPCS/whos-winning-netflix-raffle/src/lib/parseNames.ts):
-* **QR-Code Portal:** Replace the Setup Screen text input with a projected QR code directing participants to a mobile registration form.
-* **Self-Enrollment:** Participants enter their name and select their favorite Netflix profile avatar on their own device.
-* **Real-Time Database Sync:** Swap `parseNames.ts` data ingestion with a Supabase or Firebase Realtime subscription. As participants submit, their cards slide into the live grid on the projection screen in real time.
+### 🔌 Self-Registration
+Implemented as [QR self sign-up](#-qr-self-sign-up). The host screen polls every two seconds rather than using Supabase Realtime, which keeps the database closed to direct reads.
 
 ---
 

@@ -7,9 +7,15 @@ export interface ProfileGridProps {
   participants: Participant[];
   focusedId: string | null;
   removingId: string | null;
+  emptyMessage?: string;
 }
 
-export default function ProfileGrid({ participants, focusedId, removingId }: ProfileGridProps) {
+export default function ProfileGrid({
+  participants,
+  focusedId,
+  removingId,
+  emptyMessage = 'All winners have been drawn.',
+}: ProfileGridProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 1200, height: 600 });
 
@@ -66,7 +72,7 @@ export default function ProfileGrid({ participants, focusedId, removingId }: Pro
         '--card-size': `${cardSize}px`,
       } as React.CSSProperties}
     >
-      {count === 0 ? <p className={styles.emptyMessage}>All winners have been drawn.</p> : participants.map((participant) => (
+      {count === 0 ? <p className={styles.emptyMessage}>{emptyMessage}</p> : participants.map((participant) => (
         <ProfileCard
           key={participant.id}
           participant={participant}

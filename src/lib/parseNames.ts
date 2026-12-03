@@ -1,7 +1,7 @@
 import type { Participant } from '../types';
 import { AVATAR_URLS } from './avatars';
 
-const AVATAR_COLORS = [
+export const AVATAR_COLORS = [
   '#e50914', // Netflix Red
   '#1f8fef', // Light Blue
   '#46d369', // Bright Green
@@ -13,7 +13,7 @@ const AVATAR_COLORS = [
 /**
  * A simple hash function to map a string to a stable positive integer.
  */
-function hashCode(str: string): number {
+export function hashCode(str: string): number {
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
     hash = str.charCodeAt(i) + ((hash << 5) - hash);

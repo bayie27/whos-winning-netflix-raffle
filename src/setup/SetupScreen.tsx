@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { parseNames } from '../lib/parseNames';
 import { parseImportedNames } from '../lib/importNames';
-import type { SessionConfig, RaffleType } from '../types';
+import type { SessionConfig, RaffleType, Participant, ParticipantSource } from '../types';
 import styles from './SetupScreen.module.css';
 
 const MIN_DURATION = 3;
@@ -16,6 +16,11 @@ export interface SetupScreenProps {
   onChangeSuspenseDuration: (duration: number) => void;
   onChangeRaffleType: (type: RaffleType) => void;
   onStart: (config: SessionConfig) => void;
+  participantSource: ParticipantSource;
+  onChangeParticipantSource: (source: ParticipantSource) => void;
+  signupParticipants: Participant[];
+  isSignupOpen: boolean;
+  signupPanel: React.ReactNode;
 }
 
 export default function SetupScreen({
@@ -26,12 +31,19 @@ export default function SetupScreen({
   onChangeSuspenseDuration,
   onChangeRaffleType,
   onStart,
+  participantSource,
+  onChangeParticipantSource,
+  signupParticipants,
+  isSignupOpen,
+  signupPanel,
 }: SetupScreenProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState('');
   const [importStatus, setImportStatus] = useState('');
-  const participants = parseNames(initialRawText);
-  const isValid = participants.length >= 2;
+  const isSignup = participantSource === 'signup';
+  const participants = isSignup ? signupParticipants : parseNames(initialRawText);
+  // With sign-up the raffle screen doubles as the lobby, so it can open before anyone joins.
+  const isValid = isSignup ? isSignupOpen : participants.length >= 2;
 
   const handleRawTextChange = (text: string) => {
     setImportError('');
@@ -63,6 +75,7 @@ export default function SetupScreen({
         participants,
         suspenseDuration: initialSuspenseDuration,
         raffleType: initialRaffleType,
+        participantSource,
       });
     }
   };
@@ -79,46 +92,78 @@ export default function SetupScreen({
 
       <form onSubmit={handleSubmit} className={styles.setupForm}>
         <h1 className={styles.title}>Who's Winning?</h1>
-        <p className={styles.subtitle}>Enter participant names to start the raffle</p>
+        <p className={styles.subtitle}>Add participants to start the raffle</p>
 
         <div className={styles.inputGroup}>
-          <label htmlFor="names-input" className={styles.label}>
-            Names (one per line, minimum 2)
-          </label>
-          <textarea
-            id="names-input"
-            className={styles.textarea}
-            value={initialRawText}
-            onChange={(e) => handleRawTextChange(e.target.value)}
-            placeholder="Alice&#10;Bob&#10;Charlie..."
-            rows={10}
-          />
-          <div className={styles.importRow}>
-            <button
-              type="button"
-              className={styles.importButton}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              Import JSON
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".json,application/json"
-              onChange={handleImportFile}
-              className={styles.fileInput}
-              aria-label="Import QR-GAAP student names JSON"
-            />
-            <span className={styles.importHint}>Replaces the current list</span>
-          </div>
-          {importStatus && <div className={styles.importStatus}>{importStatus}</div>}
-          {importError && <div className={styles.importError}>{importError}</div>}
-          <div className={styles.metaRow}>
-            <span className={styles.validCount}>
-              Valid names: <strong>{participants.length}</strong>
-            </span>
+          <span className={styles.label} id="source-label">Participants</span>
+          <div className={styles.radioGroup} role="radiogroup" aria-labelledby="source-label">
+            <label className={`${styles.radioLabel} ${!isSignup ? styles.radioLabelActive : ''}`}>
+              <input
+                type="radio"
+                name="participantSource"
+                value="manual"
+                checked={!isSignup}
+                onChange={() => onChangeParticipantSource('manual')}
+                className={styles.radioInput}
+              />
+              Type names
+            </label>
+            <label className={`${styles.radioLabel} ${isSignup ? styles.radioLabelActive : ''}`}>
+              <input
+                type="radio"
+                name="participantSource"
+                value="signup"
+                checked={isSignup}
+                onChange={() => onChangeParticipantSource('signup')}
+                className={styles.radioInput}
+              />
+              QR sign-up
+            </label>
           </div>
         </div>
+
+        {isSignup ? (
+          <div className={styles.inputGroup}>{signupPanel}</div>
+        ) : (
+          <div className={styles.inputGroup}>
+            <label htmlFor="names-input" className={styles.label}>
+              Names (one per line, minimum 2)
+            </label>
+            <textarea
+              id="names-input"
+              className={styles.textarea}
+              value={initialRawText}
+              onChange={(e) => handleRawTextChange(e.target.value)}
+              placeholder="Alice&#10;Bob&#10;Charlie..."
+              rows={10}
+            />
+            <div className={styles.importRow}>
+              <button
+                type="button"
+                className={styles.importButton}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                Import JSON
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleImportFile}
+                className={styles.fileInput}
+                aria-label="Import QR-GAAP student names JSON"
+              />
+              <span className={styles.importHint}>Replaces the current list</span>
+            </div>
+            {importStatus && <div className={styles.importStatus}>{importStatus}</div>}
+            {importError && <div className={styles.importError}>{importError}</div>}
+            <div className={styles.metaRow}>
+              <span className={styles.validCount}>
+                Valid names: <strong>{participants.length}</strong>
+              </span>
+            </div>
+          </div>
+        )}
 
         <div className={styles.inputGroup}>
           <div className={styles.sliderHeader}>

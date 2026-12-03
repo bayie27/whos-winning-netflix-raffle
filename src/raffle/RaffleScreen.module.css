@@ -60,7 +60,7 @@
 .backButton:disabled { opacity: 0.4; cursor: not-allowed; }
 .backButton:focus-visible { outline: 3px solid var(--selector-gold); outline-offset: 5px; }
 
-.mainContent { flex: 1; min-height: 0; display: flex; padding: 8px clamp(16px, 4vw, 64px); }
+.mainContent { flex: 1; min-height: 0; display: flex; gap: clamp(16px, 2.5vw, 40px); padding: 8px clamp(16px, 4vw, 64px); }
 .portraitWall {
   position: relative;
   width: 100%;
@@ -87,6 +87,8 @@
   .header { grid-template-columns: 1fr 1fr; gap: 8px 16px; }
   .title { grid-column: 1 / -1; grid-row: 2; font-size: clamp(32px, 5vw, 44px); }
   .backButton { grid-column: 2; }
+  .mainContent { flex-direction: column-reverse; }
+  .portraitWall { flex: 1; }
 }
 @media (max-width: 600px) {
   .header { padding: 18px 20px 10px; gap: 16px; }

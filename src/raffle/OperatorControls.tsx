@@ -8,13 +8,27 @@ export interface OperatorControlsProps {
   canUndo: boolean;
   isAnimating: boolean;
   isComplete: boolean;
+  isWaitingForSignups?: boolean;
 }
 
-export default function OperatorControls({ onDraw, onUndo, onCancel, canDraw, canUndo, isAnimating, isComplete }: OperatorControlsProps) {
+export default function OperatorControls({
+  onDraw,
+  onUndo,
+  onCancel,
+  canDraw,
+  canUndo,
+  isAnimating,
+  isComplete,
+  isWaitingForSignups = false,
+}: OperatorControlsProps) {
   return (
     <footer className={styles.controls}>
       <p className={styles.accessibleStatus} role="status" aria-live="polite">
-        {isComplete ? 'Raffle complete' : isAnimating ? 'Selecting a winner' : canDraw ? 'Ready to draw' : 'Winner selected'}
+        {isComplete
+          ? 'Raffle complete'
+          : isWaitingForSignups
+            ? 'Waiting for sign-ups'
+            : isAnimating ? 'Selecting a winner' : canDraw ? 'Ready to draw' : 'Winner selected'}
       </p>
       {isComplete ? <p className={styles.completeMessage}>Raffle complete</p> : (
         <div className={styles.buttonRow}>

@@ -1,0 +1,66 @@
+.panel { display: flex; flex-direction: column; gap: 12px; }
+
+.notice { margin: 0; color: #b3b3b3; font-size: 14px; line-height: 1.5; }
+.notice code { color: #ffffff; font-size: 13px; }
+
+.summary { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.code { margin: 0; color: #ffffff; font-size: 15px; }
+.code strong { letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+.counts { margin: 0; color: #8c8c8c; font-size: 13px; }
+.joinLink { color: #b3b3b3; font-size: 12px; overflow-wrap: anywhere; }
+.joinLink:hover { color: #ffffff; }
+
+.list {
+  max-height: 220px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  background: #333333;
+}
+
+.row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 6px; }
+.avatar { width: 32px; height: 32px; flex-shrink: 0; border-radius: 3px; object-fit: cover; background: #555555; }
+.name { flex: 1; min-width: 0; overflow: hidden; color: #ffffff; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.wonTag { color: #46d369; font-size: 12px; font-weight: 700; }
+
+.removeButton {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  background: transparent;
+  color: #b3b3b3;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.removeButton:hover { border-color: #e50914; color: #ffffff; }
+
+.empty { margin: 0; color: #8c8c8c; font-size: 14px; }
+.error { margin: 0; color: #ff6b6b; font-size: 12px; }
+
+.openButton,
+.endButton {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.openButton:hover:not(:disabled),
+.endButton:hover { background: rgba(229, 9, 20, 0.2); border-color: #e50914; }
+.openButton:disabled { color: #737373; cursor: not-allowed; }
+
+.removeButton:focus-visible,
+.openButton:focus-visible,
+.endButton:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }

@@ -1,13 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
-import type { SessionConfig, Participant, OverlayPhase } from '../types';
+import type { SessionConfig, Participant, OverlayPhase, LiveSignup } from '../types';
 import RoulettePortrait from './RoulettePortrait';
 import WinnerOverlay from './WinnerOverlay';
+import SignupQrPanel from './SignupQrPanel';
+import { mergePool } from '../lib/mergePool';
 import styles from './RouletteScreen.module.css';
 import { useAudio } from '../hooks/useAudio';
 
 export interface RouletteScreenProps {
   config: SessionConfig;
   onBack: (remaining: Participant[]) => void;
+  signup?: LiveSignup;
 }
 
 interface ReelItem {
@@ -39,7 +42,7 @@ function buildReel(participants: Participant[]): ReelItem[] {
   return items.slice(0, REEL_LENGTH);
 }
 
-export default function RouletteScreen({ config, onBack }: RouletteScreenProps) {
+export default function RouletteScreen({ config, onBack, signup }: RouletteScreenProps) {
   const { suspenseDuration } = config;
   const cardWidth = 150;
   const cardGap = 20;
@@ -49,18 +52,38 @@ export default function RouletteScreen({ config, onBack }: RouletteScreenProps) 
   const [rouletteItems, setRouletteItems] = useState<ReelItem[]>(() => buildReel(config.participants));
   // Most recent winner, so a single undo can put them back in the pool.
   const [lastWinner, setLastWinner] = useState<Participant | null>(null);
-  const isComplete = participants.length === 0;
+  // With sign-up open an empty pool means waiting for people, not finished.
+  const isWaiting = !!signup && participants.length === 0;
+  const isComplete = !signup && participants.length === 0;
   const [isSpinning, setIsSpinning] = useState(false);
   const [winner, setWinner] = useState<Participant | null>(null);
   const [winnerIndex, setWinnerIndex] = useState(-1);
   const [sliderOffset, setSliderOffset] = useState(cardFullWidth * 8 + cardWidth / 2);
   const [overlayPhase, setOverlayPhase] = useState<OverlayPhase>('hidden');
 
+  // New sign-ups join the reel between spins only, never while it is moving.
+  const incoming = signup?.participants;
+  const [appliedIncoming, setAppliedIncoming] = useState(incoming);
+  const canMergeSignups = !isSpinning && overlayPhase === 'hidden' && !winner;
+  if (incoming && incoming !== appliedIncoming && canMergeSignups) {
+    setAppliedIncoming(incoming);
+    const merged = mergePool(participants, incoming);
+    if (merged !== participants) {
+      setParticipants(merged);
+      setRouletteItems(buildReel(merged));
+    }
+  }
+
   const { prepareAudio, playTick, playWinner } = useAudio();
   const trackRef = useRef<HTMLDivElement>(null);
   const rAFRef = useRef<number | null>(null);
   const lastPassedIndex = useRef<number>(-1);
   const revealTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The spin starts two frames after the click; read the reel as rendered by then.
+  const rouletteItemsRef = useRef(rouletteItems);
+  useEffect(() => {
+    rouletteItemsRef.current = rouletteItems;
+  }, [rouletteItems]);
 
   const monitorAnimation = () => {
     if (!trackRef.current) return;
@@ -104,6 +127,7 @@ export default function RouletteScreen({ config, onBack }: RouletteScreenProps) 
       setParticipants(remaining);
       setRouletteItems(buildReel(remaining));
       setLastWinner(winner);
+      signup?.onWinnerConfirmed(winner.id);
     }
     setWinner(null);
     setWinnerIndex(-1);
@@ -118,6 +142,7 @@ export default function RouletteScreen({ config, onBack }: RouletteScreenProps) 
     const restored = [...participants, lastWinner];
     setParticipants(restored);
     setRouletteItems(buildReel(restored));
+    signup?.onWinnerRestored(lastWinner.id);
     setLastWinner(null);
     resetReelPosition();
   };
@@ -137,7 +162,7 @@ export default function RouletteScreen({ config, onBack }: RouletteScreenProps) 
   };
 
   const handleDraw = () => {
-    if (isSpinning || isComplete) return;
+    if (isSpinning || participants.length === 0) return;
     // Unlock sound from the button click before the animation begins.
     void prepareAudio().catch(() => {});
 
@@ -156,11 +181,12 @@ export default function RouletteScreen({ config, onBack }: RouletteScreenProps) 
     // Double rAF ensures the DOM has updated with the reset offset before applying the transition
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        setIsSpinning(true);
-
         // Pick a random winner towards the end to ensure a long spin
         const targetIndex = Math.floor(Math.random() * 30) + 100; // 100 to 129
-        const targetParticipant = rouletteItems[targetIndex].participant;
+        const target = rouletteItemsRef.current[targetIndex];
+        if (!target) return;
+        const targetParticipant = target.participant;
+        setIsSpinning(true);
 
         setWinnerIndex(targetIndex);
 
@@ -188,6 +214,9 @@ export default function RouletteScreen({ config, onBack }: RouletteScreenProps) 
   return (
     <div className={`${styles.container} ${isSpinning ? styles.spinning : ''}`}>
       <header className={styles.header}>
+        {signup && (
+          <SignupQrPanel signup={signup} waitingCount={participants.length} layout="row" />
+        )}
         <button onClick={() => onBack(participants)} className={styles.backButton} disabled={isSpinning}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <path d="m14 6-6 6 6 6M8 12h12" />
@@ -244,7 +273,9 @@ export default function RouletteScreen({ config, onBack }: RouletteScreenProps) 
           <span>
             {isComplete
               ? 'Raffle complete'
-              : isSpinning
+              : isWaiting
+                ? 'Waiting for people to scan the QR code and sign up'
+                : isSpinning
                 ? 'Finding a winner…'
                 : winner
                   ? `${winner.name} selected`
@@ -265,11 +296,11 @@ export default function RouletteScreen({ config, onBack }: RouletteScreenProps) 
             </svg>
             Undo
           </button>
-          <button onClick={handleDraw} className={styles.spinButton} disabled={isSpinning || isComplete}>
+          <button onClick={handleDraw} className={styles.spinButton} disabled={isSpinning || participants.length === 0}>
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               {isSpinning ? <path d="M7 6h3v12H7zm7 0h3v12h-3z" /> : <path d="m8 5 11 7-11 7z" />}
             </svg>
-            {isSpinning ? 'Spinning…' : isComplete ? 'No one left' : 'Spin Roulette'}
+            {isSpinning ? 'Spinning…' : isWaiting ? 'Waiting for sign-ups' : isComplete ? 'No one left' : 'Spin Roulette'}
           </button>
           <div className={styles.cancelSlot}>
             {isSpinning && <button onClick={handleCancel} className={styles.secondaryButton}>Cancel</button>}

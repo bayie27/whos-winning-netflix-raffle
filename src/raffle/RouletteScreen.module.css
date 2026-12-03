@@ -32,10 +32,12 @@
 .header {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 24px;
   padding-inline: clamp(24px, 6vw, 88px);
 }
+
+.header > .backButton { margin-left: auto; }
 
 .backButton {
   display: inline-flex;

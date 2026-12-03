@@ -1,18 +1,20 @@
 import { useEffect } from 'react';
-import type { SessionConfig, Participant } from '../types';
+import type { SessionConfig, Participant, LiveSignup } from '../types';
 import ProfileGrid from './ProfileGrid';
 import OperatorControls from './OperatorControls';
 import RaffleCursor from './RaffleCursor';
 import WinnerOverlay from './WinnerOverlay';
+import SignupQrPanel from './SignupQrPanel';
 import useRaffle from '../hooks/useRaffle';
 import styles from './RaffleScreen.module.css';
 
 export interface RaffleScreenProps {
   config: SessionConfig;
   onBack: (remaining: Participant[]) => void;
+  signup?: LiveSignup;
 }
 
-export default function RaffleScreen({ config, onBack }: RaffleScreenProps) {
+export default function RaffleScreen({ config, onBack, signup }: RaffleScreenProps) {
   const {
     participants,
     focusedId,
@@ -27,7 +29,7 @@ export default function RaffleScreen({ config, onBack }: RaffleScreenProps) {
     cancel,
     undo,
     dismissWinner,
-  } = useRaffle(config);
+  } = useRaffle(config, signup);
 
   // Unload guard to prevent accidental navigation
   useEffect(() => {
@@ -62,8 +64,10 @@ export default function RaffleScreen({ config, onBack }: RaffleScreenProps) {
             participants={participants}
             focusedId={focusedId}
             removingId={null}
+            emptyMessage={signup ? 'Waiting for people to scan the QR code and sign up.' : undefined}
           />
         </div>
+        {signup && <SignupQrPanel signup={signup} waitingCount={participants.length} />}
       </main>
 
       <RaffleCursor
@@ -85,6 +89,7 @@ export default function RaffleScreen({ config, onBack }: RaffleScreenProps) {
         canUndo={canUndo}
         isAnimating={isCursorVisible}
         isComplete={isComplete}
+        isWaitingForSignups={!!signup && participants.length === 0}
       />
     </div>
   );

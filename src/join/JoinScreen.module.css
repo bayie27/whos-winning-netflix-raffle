@@ -1,0 +1,133 @@
+.page {
+  --join-red: #e50914;
+  --join-red-hover: #ff1e27;
+  --join-text: #ffffff;
+  --join-muted: #b3b3b3;
+  --join-surface: #333333;
+  --join-border: rgba(255, 255, 255, 0.25);
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 20px 16px max(32px, env(safe-area-inset-bottom));
+  color: var(--join-text);
+  background: #141414;
+}
+
+.logo { display: block; height: 40px; width: auto; margin-bottom: 28px; }
+
+.title { margin: 0 0 8px; font-size: 28px; font-weight: 700; line-height: 1.2; }
+.lead { margin: 0 0 24px; color: var(--join-muted); font-size: 16px; line-height: 1.5; }
+
+.form { display: flex; flex-direction: column; }
+
+.label {
+  display: block;
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--join-muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.nameInput {
+  min-height: 48px;
+  margin-bottom: 28px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  background: var(--join-surface);
+  color: var(--join-text);
+  font: inherit;
+  font-size: 16px;
+}
+.nameInput:focus { outline: none; border-color: var(--join-red); background: #444444; }
+
+.avatarFieldset { margin: 0 0 24px; padding: 0; border: 0; min-width: 0; }
+
+.avatarGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 420px) { .avatarGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.avatarOption {
+  position: relative;
+  aspect-ratio: 1;
+  border: 3px solid transparent;
+  border-radius: 4px;
+  overflow: hidden;
+  /* Shows the tile while the CDN image is still loading on a slow connection. */
+  background: var(--join-surface);
+  cursor: pointer;
+}
+.avatarOption img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatarOption:has(input:focus-visible) { outline: 3px solid var(--join-red); outline-offset: 2px; }
+/* Netflix marks the chosen profile with a white frame. */
+.avatarSelected { border-color: var(--join-text); }
+
+.textButton {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--join-text);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.joinButton {
+  min-height: 52px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--join-red);
+  color: var(--join-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.joinButton:hover:not(:disabled) { background: var(--join-red-hover); }
+.joinButton:disabled { background: #2f2f2f; color: #8c8c8c; cursor: not-allowed; }
+
+.secondaryButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--join-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--join-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.joinButton:focus-visible,
+.secondaryButton:focus-visible,
+.textButton:focus-visible { outline: 3px solid var(--join-text); outline-offset: 3px; }
+
+.error { margin: 0 0 16px; color: #ff6b6b; font-size: 15px; line-height: 1.4; }
+.hint { margin: 10px 0 0; color: var(--join-muted); font-size: 14px; }
+.checking { color: var(--join-muted); font-size: 16px; }
+
+.joined { display: flex; flex-direction: column; align-items: flex-start; }
+.joinedAvatar { width: 120px; height: 120px; margin-bottom: 20px; border-radius: 4px; object-fit: cover; }
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

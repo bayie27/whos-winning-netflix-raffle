@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
-import type { SessionConfig, Participant, AnimationPhase, OverlayPhase } from '../types';
+import type { SessionConfig, Participant, AnimationPhase, OverlayPhase, LiveSignup } from '../types';
+import { mergePool } from '../lib/mergePool';
 import useAudio from './useAudio';
 
-export function useRaffle(config: SessionConfig) {
+export function useRaffle(config: SessionConfig, signup?: LiveSignup) {
   const [pool, setPool] = useState<Participant[]>(() => {
     const arr = [...config.participants];
     for (let i = arr.length - 1; i > 0; i--) {
@@ -16,6 +17,18 @@ export function useRaffle(config: SessionConfig) {
   const [animationPhase, setAnimationPhase] = useState<AnimationPhase>('idle');
   const [winnerOverlayPhase, setWinnerOverlayPhase] = useState<OverlayPhase>('hidden');
   const [currentWinner, setCurrentWinner] = useState<Participant | null>(null);
+
+  // New sign-ups join between draws only, so the pool never changes mid-animation.
+  const incoming = signup?.participants;
+  const [appliedIncoming, setAppliedIncoming] = useState(incoming);
+  const canMergeSignups =
+    (animationPhase === 'idle' || animationPhase === 'done') && winnerOverlayPhase === 'hidden';
+  if (incoming && incoming !== appliedIncoming && canMergeSignups) {
+    setAppliedIncoming(incoming);
+    const merged = mergePool(pool, incoming);
+    if (merged !== pool) setPool(merged);
+    if (animationPhase === 'done' && merged.length > 0) setAnimationPhase('idle');
+  }
 
   const { playJitterStart, playWinnerLock } = useAudio();
 
@@ -186,6 +199,7 @@ export function useRaffle(config: SessionConfig) {
   const undo = () => {
     if (animationPhase !== 'idle' || !lastWinner) return;
     setPool((prev) => [...prev, lastWinner]);
+    signup?.onWinnerRestored(lastWinner.id);
     setLastWinner(null);
   };
 
@@ -200,6 +214,7 @@ export function useRaffle(config: SessionConfig) {
       return updated;
     });
     setLastWinner(currentWinner);
+    signup?.onWinnerConfirmed(currentWinner.id);
     setFocusedId(null);
     setWinnerOverlayPhase('hidden');
     setCurrentWinner(null);
@@ -209,7 +224,9 @@ export function useRaffle(config: SessionConfig) {
 
   const canDraw = pool.length > 0 && animationPhase === 'idle';
   const canUndo = lastWinner !== null && animationPhase === 'idle';
-  const isComplete = pool.length === 0 && (animationPhase === 'idle' || animationPhase === 'done');
+  // With sign-up open an empty pool means waiting for people, not finished.
+  const isComplete = !signup && pool.length === 0 &&
+    (animationPhase === 'idle' || animationPhase === 'done');
 
   return {
     participants: pool,
